@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<title>Cronômetro da Live</title>
+<!--
+  CRONÔMETRO PROGRESSIVO PARA LIVE (TikTok Live Studio → fonte "Link")
+
+  Parâmetros na URL (todos opcionais), ex.:
+    cronometro-live.html?inicio=2026-12-20T20:00&titulo=LIVE%2024H&meta=24
+
+  inicio  = data/hora em que a live começou (horário do PC), formato AAAA-MM-DDTHH:MM
+            -> recomendado! Se o Live Studio reiniciar, o tempo continua certo.
+            Sem esse parâmetro, conta a partir da 1ª vez que a página abriu.
+  titulo  = texto em cima do tempo (padrão: LIVE 24H). Use %20 no lugar de espaço.
+  meta    = horas da meta para a barra de progresso (padrão: 24). meta=0 esconde a barra.
+  cor     = cor de destaque em hex sem # (padrão: ff2d55). Ex.: cor=25f4ee
+  fundo   = 1 mostra uma caixa escura atrás (padrão), 0 deixa só o texto com contorno.
+-->
+<style>
+  html, body {
+    margin: 0; padding: 0;
+    background: transparent;
+    overflow: hidden;
+    width: 100vw; height: 100vh;
+    --u: min(1vw, calc(100vh / 46));
+    font-family: "Segoe UI", "Arial Black", Arial, sans-serif;
+  }
+  .card, body { --u: min(1vw, calc(100vh / 46)); }
+  body { display: flex; align-items: center; justify-content: center; }
+
+  .card {
+    --cor: #ff2d55;
+    width: calc(94 * var(--u));
+    box-sizing: border-box;
+    padding: calc(3 * var(--u)) calc(4 * var(--u)) calc(3.4 * var(--u));
+    border-radius: calc(4 * var(--u));
+    background: rgba(10, 10, 14, 0.72);
+    border: calc(0.5 * var(--u)) solid rgba(255,255,255,0.10);
+    color: #fff;
+    text-align: center;
+  }
+  .card.sem-fundo { background: transparent; border-color: transparent; }
+
+  .topo {
+    display: flex; align-items: center; justify-content: center; gap: calc(2 * var(--u));
+    font-size: calc(5.2 * var(--u)); font-weight: 800; letter-spacing: calc(0.4 * var(--u));
+    text-transform: uppercase;
+  }
+  .ponto {
+    width: calc(3.2 * var(--u)); height: calc(3.2 * var(--u)); border-radius: 50%;
+    background: var(--cor);
+    box-shadow: 0 0 calc(2 * var(--u)) var(--cor);
+    animation: pisca 1.6s ease-in-out infinite;
+  }
+  @keyframes pisca { 50% { opacity: 0.25; } }
+
+  .tempo {
+    font-size: calc(17 * var(--u)); font-weight: 900; line-height: 1.05;
+    font-variant-numeric: tabular-nums;   /* números não "pulam" de largura */
+    margin-top: calc(0.6 * var(--u));
+    text-shadow: 0 0 calc(0.6 * var(--u)) rgba(0,0,0,0.9), 0 calc(0.4 * var(--u)) calc(1.4 * var(--u)) rgba(0,0,0,0.6);
+  }
+  .sem-fundo .tempo, .sem-fundo .topo, .sem-fundo .rodape {
+    -webkit-text-stroke: calc(0.35 * var(--u)) rgba(0,0,0,0.85);
+    paint-order: stroke fill;
+  }
+  .sep { opacity: 0.85; }
+
+  .barra {
+    margin-top: calc(2 * var(--u)); height: calc(2.6 * var(--u)); border-radius: calc(2 * var(--u));
+    background: rgba(255,255,255,0.15); overflow: hidden; position: relative;
+  }
+  .barra > div {
+    height: 100%; width: 0%;
+    background: linear-gradient(90deg, var(--cor), #ffffff);
+    border-radius: calc(2 * var(--u));
+    transition: width 1s linear;
+  }
+  .rodape {
+    margin-top: calc(1.2 * var(--u)); font-size: calc(3.6 * var(--u)); font-weight: 700; opacity: 0.85;
+    font-variant-numeric: tabular-nums;
+  }
+  .concluido .tempo { color: var(--cor); }
+</style>
+</head>
+<body>
+  <div class="card" id="card">
+    <div class="topo"><span class="ponto"></span><span id="titulo">LIVE 24H</span></div>
+    <div class="tempo" id="tempo">00:00:00</div>
+    <div id="area-barra">
+      <div class="barra"><div id="progresso"></div></div>
+      <div class="rodape" id="rodape">0% da meta</div>
+    </div>
+  </div>
+
+<script>
+(function () {
+  const p = new URLSearchParams(location.search);
+  const card = document.getElementById('card');
+
+  // ---- Configurações ----
+  const titulo = p.get('titulo');
+  if (titulo !== null) document.getElementById('titulo').textContent = titulo;
+
+  const cor = (p.get('cor') || '').replace('#', '');
+  if (/^[0-9a-fA-F]{3,8}$/.test(cor)) card.style.setProperty('--cor', '#' + cor);
+
+  if (p.get('fundo') === '0') card.classList.add('sem-fundo');
+
+  const metaHoras = p.has('meta') ? parseFloat(p.get('meta')) : 24;
+  const temMeta = metaHoras > 0;
+  if (!temMeta) document.getElementById('area-barra').style.display = 'none';
+
+  // ---- Horário de início ----
+  function lerInicio() {
+    const v = p.get('inicio');
+    if (v) {
+      if (/^\d{10,13}$/.test(v)) return Number(v.length === 10 ? v + '000' : v);
+      const d = new Date(v);              // "2026-12-20T20:00" = horário local do PC
+      if (!isNaN(d)) return d.getTime();
+    }
+    // Sem parâmetro: guarda a 1ª abertura (se o navegador do Live Studio permitir)
+    try {
+      const salvo = localStorage.getItem('cronometro_live_inicio');
+      if (salvo) return Number(salvo);
+      const agora = Date.now();
+      localStorage.setItem('cronometro_live_inicio', String(agora));
+      return agora;
+    } catch (e) {
+      return Date.now();
+    }
+  }
+  const inicio = lerInicio();
+
+  // ---- Atualização ----
+  const elTempo = document.getElementById('tempo');
+  const elProg = document.getElementById('progresso');
+  const elRodape = document.getElementById('rodape');
+  const dois = n => String(n).padStart(2, '0');
+  let ultimo = '';
+
+  function atualizar() {
+    const ms = Math.max(0, Date.now() - inicio);
+    const total = Math.floor(ms / 1000);
+    const h = Math.floor(total / 3600);
+    const m = Math.floor((total % 3600) / 60);
+    const s = total % 60;
+    const texto = dois(h) + ':' + dois(m) + ':' + dois(s);
+
+    if (texto !== ultimo) {
+      ultimo = texto;
+      elTempo.innerHTML = dois(h) + '<span class="sep">:</span>' + dois(m) +
+                          '<span class="sep">:</span>' + dois(s);
+      if (temMeta) {
+        const frac = Math.min(1, ms / (metaHoras * 3600000));
+        elProg.style.width = (frac * 100).toFixed(2) + '%';
+        if (frac >= 1) {
+          card.classList.add('concluido');
+          elRodape.textContent = 'META DE ' + metaHoras + 'H BATIDA! 🎉';
+        } else {
+          const faltam = Math.ceil((metaHoras * 3600000 - ms) / 60000);
+          const fh = Math.floor(faltam / 60), fm = faltam % 60;
+          elRodape.textContent = Math.floor(frac * 100) + '% · faltam ' +
+                                 (fh > 0 ? fh + 'h ' : '') + dois(fm) + 'min';
+        }
+      }
+    }
+  }
+  atualizar();
+  setInterval(atualizar, 200);  // calcula pelo relógio, então nunca "atrasa"
+})();
+</script>
+</body>
+</html>
