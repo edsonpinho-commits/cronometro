@@ -24,63 +24,77 @@
     background: transparent;
     overflow: hidden;
     width: 100vw; height: 100vh;
-    --u: min(1vw, calc(100vh / 46));
+    --u: min(1vw, calc(100vh / 38));
     --cor: #ff2d55;
     font-family: "Segoe UI", "Arial Black", Arial, sans-serif;
   }
-  .card, body { --u: min(1vw, calc(100vh / 46)); }
+  .card, body { --u: min(1vw, calc(100vh / 38)); }
   body { display: flex; align-items: center; justify-content: center; position: relative; }
 
   .card {
     width: calc(94 * var(--u));
     box-sizing: border-box;
-    padding: calc(3 * var(--u)) calc(4 * var(--u)) calc(3.4 * var(--u));
-    border-radius: calc(4 * var(--u));
-    background: rgba(10, 10, 14, 0.72);
-    border: calc(0.5 * var(--u)) solid rgba(255,255,255,0.10);
+    padding: calc(2.8 * var(--u)) calc(4.2 * var(--u)) calc(3.2 * var(--u));
+    border-radius: calc(4.2 * var(--u));
+    background: linear-gradient(180deg, rgba(16, 16, 24, 0.78), rgba(10, 10, 16, 0.86));
+    border: calc(0.45 * var(--u)) solid rgba(255,255,255,0.14);
+    box-shadow:
+      0 calc(1.2 * var(--u)) calc(3.2 * var(--u)) rgba(0,0,0,0.48),
+      inset 0 calc(0.35 * var(--u)) 0 rgba(255,255,255,0.10);
+    backdrop-filter: blur(8px);
     color: #fff;
     text-align: center;
   }
-  .card.sem-fundo { background: transparent; border-color: transparent; }
+  .card.sem-fundo {
+    background: transparent;
+    border-color: transparent;
+    box-shadow: none;
+    backdrop-filter: none;
+  }
 
   .topo {
     display: flex; align-items: center; justify-content: center; gap: calc(2 * var(--u));
-    font-size: calc(5.2 * var(--u)); font-weight: 800; letter-spacing: calc(0.4 * var(--u));
+    font-size: calc(5.2 * var(--u)); font-weight: 800; letter-spacing: calc(0.55 * var(--u));
     text-transform: uppercase;
+    color: rgba(255,255,255,0.92);
   }
   .ponto {
-    width: calc(3.2 * var(--u)); height: calc(3.2 * var(--u)); border-radius: 50%;
+    width: calc(3.1 * var(--u)); height: calc(3.1 * var(--u)); border-radius: 50%;
     background: var(--cor);
-    box-shadow: 0 0 calc(2 * var(--u)) var(--cor);
+    box-shadow: 0 0 calc(2.2 * var(--u)) var(--cor), 0 0 calc(0.8 * var(--u)) #fff;
     animation: pisca 1.6s ease-in-out infinite;
   }
-  @keyframes pisca { 50% { opacity: 0.25; } }
+  @keyframes pisca { 50% { opacity: 0.28; transform: scale(0.92); } }
 
   .tempo {
-    font-size: calc(17 * var(--u)); font-weight: 900; line-height: 1.05;
+    font-size: calc(18 * var(--u)); font-weight: 900; line-height: 1.04;
+    letter-spacing: calc(0.25 * var(--u));
     font-variant-numeric: tabular-nums;   /* números não "pulam" de largura */
-    margin-top: calc(0.6 * var(--u));
-    text-shadow: 0 0 calc(0.6 * var(--u)) rgba(0,0,0,0.9), 0 calc(0.4 * var(--u)) calc(1.4 * var(--u)) rgba(0,0,0,0.6);
+    margin-top: calc(0.8 * var(--u));
+    text-shadow: 0 0 calc(0.7 * var(--u)) rgba(0,0,0,0.9), 0 calc(0.5 * var(--u)) calc(1.6 * var(--u)) rgba(0,0,0,0.65);
   }
-  .sem-fundo .tempo, .sem-fundo .topo, .sem-fundo .rodape {
+  .sem-fundo .tempo, .sem-fundo .topo {
     -webkit-text-stroke: calc(0.35 * var(--u)) rgba(0,0,0,0.85);
     paint-order: stroke fill;
   }
-  .sep { opacity: 0.85; }
+  .sep {
+    opacity: 0.78;
+    display: inline-block;
+    transform: translateY(calc(-1.1 * var(--u)));
+    margin: 0 calc(0.3 * var(--u));
+  }
 
   .barra {
-    margin-top: calc(2 * var(--u)); height: calc(2.6 * var(--u)); border-radius: calc(2 * var(--u));
-    background: rgba(255,255,255,0.15); overflow: hidden; position: relative;
+    margin-top: calc(2.2 * var(--u)); height: calc(2.2 * var(--u)); border-radius: calc(2 * var(--u));
+    background: rgba(255,255,255,0.14); overflow: hidden; position: relative;
   }
   .barra > div {
     height: 100%; width: 0%;
     background: linear-gradient(90deg, var(--cor), #ffffff);
+    background: linear-gradient(90deg, var(--cor), color-mix(in srgb, var(--cor) 45%, #ffffff) 75%, #ffffff);
     border-radius: calc(2 * var(--u));
+    box-shadow: 0 0 calc(1.8 * var(--u)) var(--cor);
     transition: width 1s linear;
-  }
-  .rodape {
-    margin-top: calc(1.2 * var(--u)); font-size: calc(3.6 * var(--u)); font-weight: 700; opacity: 0.85;
-    font-variant-numeric: tabular-nums;
   }
   .concluido .tempo { color: var(--cor); }
 
@@ -222,7 +236,6 @@
     <div class="tempo" id="tempo">00:00:00</div>
     <div id="area-barra">
       <div class="barra"><div id="progresso"></div></div>
-      <div class="rodape" id="rodape">0% da meta</div>
     </div>
   </div>
 
@@ -333,7 +346,6 @@
   // ---- Atualização ----
   const elTempo = document.getElementById('tempo');
   const elProg = document.getElementById('progresso');
-  const elRodape = document.getElementById('rodape');
   let ultimo = '';
 
   function atualizar(forcar) {
@@ -354,22 +366,11 @@
         if (aguardando) {
           card.classList.remove('concluido');
           elProg.style.width = '0%';
-          const di = new Date(inicio);
-          elRodape.textContent = 'Começa às ' + dois(di.getHours()) + ':' + dois(di.getMinutes());
           return;
         }
         const frac = Math.min(1, ms / (metaHoras * 3600000));
         elProg.style.width = (frac * 100).toFixed(2) + '%';
-        if (frac >= 1) {
-          card.classList.add('concluido');
-          elRodape.textContent = 'META DE ' + metaHoras + 'H BATIDA! 🎉';
-        } else {
-          card.classList.remove('concluido');
-          const faltam = Math.ceil((metaHoras * 3600000 - ms) / 60000);
-          const fh = Math.floor(faltam / 60), fm = faltam % 60;
-          elRodape.textContent = Math.floor(frac * 100) + '% · faltam ' +
-                                 (fh > 0 ? fh + 'h ' : '') + dois(fm) + 'min';
-        }
+        card.classList.toggle('concluido', frac >= 1);
       }
     }
   }
