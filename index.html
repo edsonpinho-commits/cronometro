@@ -7,9 +7,10 @@
   CRONÔMETRO PROGRESSIVO PARA LIVE (TikTok Live Studio → fonte "Link")
 
   Parâmetros na URL (todos opcionais), ex.:
-    cronometro-live.html?inicio=2026-12-20T20:00&titulo=LIVE%2024H&meta=24
+    ?inicio=2026-12-20T20:00&titulo=LIVE%2024H&meta=24
+    ?inicio=20:00 (usa a data de hoje)
 
-  inicio  = data/hora em que a live começou (horário do PC), formato AAAA-MM-DDTHH:MM
+  inicio  = data/hora em que a live começou (horário do PC), formato AAAA-MM-DDTHH:MM ou HH:MM
             -> recomendado! Se o Live Studio reiniciar, o tempo continua certo.
             Sem esse parâmetro, conta a partir da 1ª vez que a página abriu.
   titulo  = texto em cima do tempo (padrão: LIVE 24H). Use %20 no lugar de espaço.
@@ -24,13 +25,13 @@
     overflow: hidden;
     width: 100vw; height: 100vh;
     --u: min(1vw, calc(100vh / 46));
+    --cor: #ff2d55;
     font-family: "Segoe UI", "Arial Black", Arial, sans-serif;
   }
   .card, body { --u: min(1vw, calc(100vh / 46)); }
-  body { display: flex; align-items: center; justify-content: center; }
+  body { display: flex; align-items: center; justify-content: center; position: relative; }
 
   .card {
-    --cor: #ff2d55;
     width: calc(94 * var(--u));
     box-sizing: border-box;
     padding: calc(3 * var(--u)) calc(4 * var(--u)) calc(3.4 * var(--u));
@@ -82,9 +83,140 @@
     font-variant-numeric: tabular-nums;
   }
   .concluido .tempo { color: var(--cor); }
+
+  /* ---- Botão discreto (só aparece ao mover o mouse, invisível na live) ---- */
+  .btn-config {
+    position: fixed;
+    top: 14px; right: 14px;
+    z-index: 20;
+    display: inline-flex; align-items: center; gap: 7px;
+    padding: 8px 14px;
+    border-radius: 999px;
+    border: 1px solid rgba(255,255,255,0.18);
+    background: rgba(14, 14, 20, 0.88);
+    color: #fff;
+    font-family: "Segoe UI", Arial, sans-serif;
+    font-size: 13px; font-weight: 600;
+    cursor: pointer;
+    opacity: 0;
+    pointer-events: none;
+    transform: translateY(-4px);
+    transition: opacity 0.25s ease, transform 0.25s ease, background 0.2s ease, border-color 0.2s ease;
+    backdrop-filter: blur(8px);
+  }
+  body.controles-ativos .btn-config,
+  .btn-config:hover,
+  .btn-config:focus-visible {
+    opacity: 1;
+    pointer-events: auto;
+    transform: translateY(0);
+  }
+  .btn-config:hover {
+    background: rgba(28, 28, 38, 0.96);
+    border-color: var(--cor);
+  }
+
+  /* ---- Painel de hora de início ---- */
+  .overlay {
+    position: fixed; inset: 0; z-index: 30;
+    display: none; align-items: center; justify-content: center;
+    background: rgba(0, 0, 0, 0.55);
+    backdrop-filter: blur(4px);
+    padding: 16px;
+    box-sizing: border-box;
+  }
+  .overlay.aberto { display: flex; }
+
+  .painel {
+    width: 100%; max-width: 360px; max-height: 92vh; overflow-y: auto;
+    box-sizing: border-box;
+    padding: 20px;
+    border-radius: 16px;
+    background: rgba(16, 16, 24, 0.96);
+    border: 1px solid rgba(255,255,255,0.14);
+    box-shadow: 0 20px 50px rgba(0,0,0,0.65);
+    color: #fff;
+    font-family: "Segoe UI", Arial, sans-serif;
+    text-align: left;
+  }
+  .painel-topo {
+    display: flex; align-items: center; justify-content: space-between;
+    margin-bottom: 14px;
+  }
+  .painel-topo h2 {
+    margin: 0; font-size: 16px; font-weight: 700;
+  }
+  .btn-fechar {
+    background: transparent; border: none; color: rgba(255,255,255,0.65);
+    font-size: 20px; line-height: 1; cursor: pointer; padding: 4px 6px; border-radius: 6px;
+  }
+  .btn-fechar:hover { color: #fff; background: rgba(255,255,255,0.1); }
+
+  .campos {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 10px;
+  }
+  .campo label {
+    display: block; font-size: 12px; font-weight: 600;
+    color: rgba(255,255,255,0.72); margin-bottom: 6px;
+  }
+  .campo input {
+    width: 100%; box-sizing: border-box;
+    padding: 9px 10px;
+    border-radius: 10px;
+    border: 1px solid rgba(255,255,255,0.18);
+    background: rgba(255,255,255,0.07);
+    color: #fff;
+    font-family: inherit; font-size: 14px; font-weight: 600;
+    color-scheme: dark;
+  }
+  .campo input:focus {
+    outline: none; border-color: var(--cor);
+  }
+
+  .acoes {
+    display: flex; gap: 8px; margin-top: 14px;
+  }
+  .btn {
+    flex: 1; padding: 10px 12px; border-radius: 10px;
+    border: 1px solid rgba(255,255,255,0.15);
+    background: rgba(255,255,255,0.09);
+    color: #fff; font-family: inherit; font-size: 13px; font-weight: 700;
+    cursor: pointer; transition: filter 0.15s ease, background 0.15s ease;
+  }
+  .btn:hover { background: rgba(255,255,255,0.16); }
+  .btn-primario {
+    background: var(--cor); border-color: transparent; color: #fff;
+  }
+  .btn-primario:hover { background: var(--cor); filter: brightness(1.1); }
+
+  .link-box {
+    margin-top: 14px; padding-top: 12px;
+    border-top: 1px solid rgba(255,255,255,0.1);
+  }
+  .link-box label {
+    display: block; font-size: 11px; font-weight: 600;
+    color: rgba(255,255,255,0.62); margin-bottom: 6px;
+  }
+  .link-linha {
+    display: flex; gap: 6px;
+  }
+  .link-linha input {
+    flex: 1; min-width: 0;
+    padding: 8px 10px; border-radius: 8px;
+    border: 1px solid rgba(255,255,255,0.12);
+    background: rgba(0,0,0,0.35); color: rgba(255,255,255,0.85);
+    font-family: Consolas, monospace; font-size: 11px;
+  }
+  .btn-copiar {
+    flex: 0 0 auto; padding: 8px 12px;
+  }
 </style>
 </head>
 <body>
+  <button class="btn-config" id="btn-config" type="button" title="Definir hora de início">
+    ⚙ Hora de início
+  </button>
+
   <div class="card" id="card">
     <div class="topo"><span class="ponto"></span><span id="titulo">LIVE 24H</span></div>
     <div class="tempo" id="tempo">00:00:00</div>
@@ -94,17 +226,52 @@
     </div>
   </div>
 
+  <div class="overlay" id="overlay" role="dialog" aria-modal="true" aria-labelledby="painel-titulo">
+    <div class="painel">
+      <div class="painel-topo">
+        <h2 id="painel-titulo">Hora de início da live</h2>
+        <button class="btn-fechar" id="btn-fechar" type="button" aria-label="Fechar">×</button>
+      </div>
+
+      <div class="campos">
+        <div class="campo">
+          <label for="inp-data">Data</label>
+          <input type="date" id="inp-data">
+        </div>
+        <div class="campo">
+          <label for="inp-hora">Hora</label>
+          <input type="time" id="inp-hora">
+        </div>
+      </div>
+
+      <div class="acoes">
+        <button class="btn" id="btn-agora" type="button">Começar agora</button>
+        <button class="btn btn-primario" id="btn-aplicar" type="button">Aplicar</button>
+      </div>
+
+      <div class="link-box">
+        <label for="inp-link">Link pronto (para colar no TikTok Live Studio)</label>
+        <div class="link-linha">
+          <input type="text" id="inp-link" readonly>
+          <button class="btn btn-copiar" id="btn-copiar" type="button">Copiar</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
 <script>
 (function () {
   const p = new URLSearchParams(location.search);
   const card = document.getElementById('card');
+  const root = document.documentElement;
+  const dois = n => String(n).padStart(2, '0');
 
   // ---- Configurações ----
   const titulo = p.get('titulo');
   if (titulo !== null) document.getElementById('titulo').textContent = titulo;
 
   const cor = (p.get('cor') || '').replace('#', '');
-  if (/^[0-9a-fA-F]{3,8}$/.test(cor)) card.style.setProperty('--cor', '#' + cor);
+  if (/^[0-9a-fA-F]{3,8}$/.test(cor)) root.style.setProperty('--cor', '#' + cor);
 
   if (p.get('fundo') === '0') card.classList.add('sem-fundo');
 
@@ -114,9 +281,16 @@
 
   // ---- Horário de início ----
   function lerInicio() {
-    const v = p.get('inicio');
+    const v = (p.get('inicio') || '').trim();
     if (v) {
       if (/^\d{10,13}$/.test(v)) return Number(v.length === 10 ? v + '000' : v);
+      // Suporta formato curto HH:MM ou HH:MM:SS (usa a data de hoje)
+      const mHora = /^(\d{1,2}):(\d{2})(?::(\d{2}))?$/.exec(v);
+      if (mHora) {
+        const d = new Date();
+        d.setHours(Number(mHora[1]), Number(mHora[2]), Number(mHora[3] || 0), 0);
+        return d.getTime();
+      }
       const d = new Date(v);              // "2026-12-20T20:00" = horário local do PC
       if (!isNaN(d)) return d.getTime();
     }
@@ -131,34 +305,66 @@
       return Date.now();
     }
   }
-  const inicio = lerInicio();
+  let inicio = lerInicio();
+
+  function formatarParamInicio(ts) {
+    const d = new Date(ts);
+    return d.getFullYear() + '-' + dois(d.getMonth() + 1) + '-' + dois(d.getDate()) +
+           'T' + dois(d.getHours()) + ':' + dois(d.getMinutes());
+  }
+
+  function montarLink(ts) {
+    const url = new URL(location.href);
+    url.searchParams.set('inicio', formatarParamInicio(ts));
+    return url.toString();
+  }
+
+  function definirInicio(novoTs) {
+    inicio = novoTs;
+    try {
+      localStorage.setItem('cronometro_live_inicio', String(novoTs));
+    } catch (e) {}
+    try {
+      history.replaceState(null, '', montarLink(novoTs));
+    } catch (e) {}
+    atualizar(true);
+  }
 
   // ---- Atualização ----
   const elTempo = document.getElementById('tempo');
   const elProg = document.getElementById('progresso');
   const elRodape = document.getElementById('rodape');
-  const dois = n => String(n).padStart(2, '0');
   let ultimo = '';
 
-  function atualizar() {
-    const ms = Math.max(0, Date.now() - inicio);
+  function atualizar(forcar) {
+    const agora = Date.now();
+    const ms = Math.max(0, agora - inicio);
     const total = Math.floor(ms / 1000);
     const h = Math.floor(total / 3600);
     const m = Math.floor((total % 3600) / 60);
     const s = total % 60;
-    const texto = dois(h) + ':' + dois(m) + ':' + dois(s);
+    const aguardando = agora < inicio;
+    const chave = dois(h) + ':' + dois(m) + ':' + dois(s) + (aguardando ? ':w' : '');
 
-    if (texto !== ultimo) {
-      ultimo = texto;
+    if (forcar || chave !== ultimo) {
+      ultimo = chave;
       elTempo.innerHTML = dois(h) + '<span class="sep">:</span>' + dois(m) +
                           '<span class="sep">:</span>' + dois(s);
       if (temMeta) {
+        if (aguardando) {
+          card.classList.remove('concluido');
+          elProg.style.width = '0%';
+          const di = new Date(inicio);
+          elRodape.textContent = 'Começa às ' + dois(di.getHours()) + ':' + dois(di.getMinutes());
+          return;
+        }
         const frac = Math.min(1, ms / (metaHoras * 3600000));
         elProg.style.width = (frac * 100).toFixed(2) + '%';
         if (frac >= 1) {
           card.classList.add('concluido');
           elRodape.textContent = 'META DE ' + metaHoras + 'H BATIDA! 🎉';
         } else {
+          card.classList.remove('concluido');
           const faltam = Math.ceil((metaHoras * 3600000 - ms) / 60000);
           const fh = Math.floor(faltam / 60), fm = faltam % 60;
           elRodape.textContent = Math.floor(frac * 100) + '% · faltam ' +
@@ -167,8 +373,100 @@
       }
     }
   }
-  atualizar();
-  setInterval(atualizar, 200);  // calcula pelo relógio, então nunca "atrasa"
+  atualizar(true);
+  setInterval(() => atualizar(false), 200);  // calcula pelo relógio, então nunca "atrasa"
+
+  // ---- Controles interativos (ocultos na live sem interação) ----
+  const btnConfig = document.getElementById('btn-config');
+  const overlay = document.getElementById('overlay');
+  const btnFechar = document.getElementById('btn-fechar');
+  const inpData = document.getElementById('inp-data');
+  const inpHora = document.getElementById('inp-hora');
+  const inpLink = document.getElementById('inp-link');
+  const btnAgora = document.getElementById('btn-agora');
+  const btnAplicar = document.getElementById('btn-aplicar');
+  const btnCopiar = document.getElementById('btn-copiar');
+
+  let timerControles = null;
+  function mostrarBotaoConfig() {
+    document.body.classList.add('controles-ativos');
+    clearTimeout(timerControles);
+    if (!overlay.classList.contains('aberto')) {
+      timerControles = setTimeout(() => {
+        if (!overlay.classList.contains('aberto')) {
+          document.body.classList.remove('controles-ativos');
+        }
+      }, 3500);
+    }
+  }
+  window.addEventListener('mousemove', mostrarBotaoConfig, { passive: true });
+  window.addEventListener('touchstart', mostrarBotaoConfig, { passive: true });
+
+  function preencherCampos(ts) {
+    const d = new Date(ts);
+    inpData.value = d.getFullYear() + '-' + dois(d.getMonth() + 1) + '-' + dois(d.getDate());
+    inpHora.value = dois(d.getHours()) + ':' + dois(d.getMinutes());
+    inpLink.value = montarLink(ts);
+  }
+
+  function lerCamposTs() {
+    if (!inpData.value || !inpHora.value) return null;
+    const d = new Date(inpData.value + 'T' + inpHora.value);
+    return isNaN(d) ? null : d.getTime();
+  }
+
+  function atualizarPreviewLink() {
+    const ts = lerCamposTs();
+    if (ts !== null) inpLink.value = montarLink(ts);
+  }
+  inpData.addEventListener('input', atualizarPreviewLink);
+  inpHora.addEventListener('input', atualizarPreviewLink);
+
+  function abrirPainel() {
+    preencherCampos(inicio);
+    overlay.classList.add('aberto');
+    clearTimeout(timerControles);
+    inpHora.focus();
+  }
+  function fecharPainel() {
+    overlay.classList.remove('aberto');
+    mostrarBotaoConfig();
+  }
+
+  btnConfig.addEventListener('click', abrirPainel);
+  btnFechar.addEventListener('click', fecharPainel);
+  overlay.addEventListener('click', e => { if (e.target === overlay) fecharPainel(); });
+  window.addEventListener('keydown', e => {
+    if (e.key === 'Escape' && overlay.classList.contains('aberto')) fecharPainel();
+  });
+
+  btnAgora.addEventListener('click', () => {
+    const agora = Date.now();
+    preencherCampos(agora);
+    definirInicio(agora);
+  });
+
+  btnAplicar.addEventListener('click', () => {
+    const ts = lerCamposTs();
+    if (ts !== null) {
+      definirInicio(ts);
+      fecharPainel();
+    }
+  });
+
+  btnCopiar.addEventListener('click', async () => {
+    const ts = lerCamposTs();
+    if (ts !== null) definirInicio(ts);
+    const texto = inpLink.value;
+    try {
+      await navigator.clipboard.writeText(texto);
+    } catch (e) {
+      inpLink.select();
+      document.execCommand('copy');
+    }
+    btnCopiar.textContent = 'Copiado!';
+    setTimeout(() => { btnCopiar.textContent = 'Copiar'; }, 1800);
+  });
 })();
 </script>
 </body>
